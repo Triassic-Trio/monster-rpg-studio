@@ -15,11 +15,12 @@ const label = (s:string) => s.replace(/-/g,' ').replace(/^./,v=>v.toUpperCase())
 export const prop=(tile:TileDef,k:string)=>tile.properties.find(p=>p.name===k)?.value;
 export function dimensions(w:unknown,h:unknown):boolean{return IS_INT(w)&&IS_INT(h)&&w>=MIN_SIZE&&h>=MIN_SIZE&&w<=MAX_SIZE&&h<=MAX_SIZE;}
 export function parsePack(value:unknown):Pack {
-  if(!obj(value)||value.format!=='triassic-asset-pack-v1'||typeof value.id!=='string'||!value.id||typeof value.name!=='string'||!Array.isArray(value.sheets)||value.sheets.length!==5)fail('Invalid Willowbrook asset pack.');
+  if(!obj(value)||value.format!=='triassic-asset-pack-v1'||typeof value.id!=='string'||!value.id||typeof value.name!=='string'||!Array.isArray(value.sheets)||value.sheets.length<5||value.sheets.length>24)fail('Invalid Willowbrook asset pack.');
   const p=value as Pack;
   const expected=['Terrain','Water','Vegetation','Architecture','Environment'];
-  if(new Set(p.sheets.map(s=>s?.name)).size!==5||!expected.every(n=>p.sheets.some(s=>s?.name===n)))fail('Pack must contain all five current tilesets.');
+  if(new Set(p.sheets.map(s=>s?.name)).size!==p.sheets.length||!expected.every(n=>p.sheets.some(s=>s?.name===n)))fail('Pack must contain the five base tilesets and unique sheet names.');
   for(const s of p.sheets){
+    if(typeof s.name!=='string'||!/^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(s.name))fail('Invalid sheet name.');
     const sizes=[s.tilewidth,s.tileheight,s.columns,s.tilecount,s.imagewidth,s.imageheight];
     if(!sizes.every(n=>IS_INT(n)&&n>0&&n<=4096)||s.imagewidth!==s.columns*s.tilewidth||s.tilecount!==s.columns*(s.imageheight/s.tileheight)||s.imageheight%s.tileheight!==0)fail('Invalid atlas dimensions: '+s.name);
     if(typeof s.imageData!=='string'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s.imageData)||s.imageData.length>5_000_000)fail('Pack images must be embedded PNG files.');
@@ -50,6 +51,10 @@ export function catalogue(pack:Pack):Catalogue {
       }else if(s.name==='Water'){
         const mask=prop(t,'neighborMask'),style=prop(t,'shoreline');if(!IS_INT(mask)||mask<0||mask>255||(style!=='grass'&&style!=='rock'))fail('Invalid water mask');
         water.set(style+':'+mask,frame(s,t.id));
+      }else if(prop(t,'studioKind')==='ground'){
+        const n=prop(t,'asset');
+        if(typeof n!=='string'||!n||s.tilewidth!==16||s.tileheight!==16)fail('Invalid extension ground asset.');
+        add({key:s.name.toLowerCase()+':'+n,label:label(n as string),group:'Terrain',kind:'ground',frame:frame(s,t.id)});
       }else{
         const n=prop(t,s.name==='Environment'?'kind':'asset');
         if(typeof n!=='string'||!n)fail('Missing asset name: '+s.name);
@@ -57,7 +62,7 @@ export function catalogue(pack:Pack):Catalogue {
         if(s.name==='Vegetation'&&prop(t,'groundCover')===true)continue;
         const w=s.name==='Environment'?16:prop(t,'artWidth'),h=s.name==='Environment'?16:prop(t,'artHeight');
         if(!IS_INT(w)||!IS_INT(h))fail('Missing artwork dimensions: '+n);
-        add({key:s.name.toLowerCase()+':'+n,label:label(n as string),group:s.name==='Architecture'?'Buildings & props':s.name==='Vegetation'?'Vegetation':'Details',kind:'object',frame:frame(s,t.id,w as number,h as number),groundCover:prop(t,'groundCover')===true});
+        add({key:s.name.toLowerCase()+':'+n,label:label(n as string),group:s.name==='Architecture'?'Buildings & props':s.name==='Vegetation'?'Vegetation':s.name==='Environment'?'Details':'Geography',kind:'object',frame:frame(s,t.id,w as number,h as number),groundCover:prop(t,'groundCover')===true});
       }
     }
   }

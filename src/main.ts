@@ -58,7 +58,7 @@ function render(){if(layout&&cat)renderTo(ctx,layout,cat,true);}
 function drawPalette(){
   const root=$('palette');root.replaceChildren();if(!cat)return;
   const q=input('search').value.trim().toLowerCase();
-  for(const group of ['Terrain','Buildings & props','Vegetation','Details']){
+  for(const group of ['Terrain','Buildings & props','Vegetation','Geography','Details']){
     const items=[...cat.assets.values()].filter(a=>a.group===group&&a.label.toLowerCase().includes(q));
     if(!items.length)continue;
     const title=document.createElement('h3');title.textContent=group;root.append(title);
