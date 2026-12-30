@@ -1,17 +1,18 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="theme-color" content="#172725"><title>Triassic Studio — Map Designer</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="theme-color" content="#172725"><title>Triassic Studio — Map &amp; NPC Designer</title></head>
 <body>
 <header class="top">
-  <div class="identity"><span class="mark" aria-hidden="true">T</span><div><h1>Triassic Studio</h1><span>Map Designer</span></div></div>
-  <div class="top-actions">
+  <div class="identity"><span class="mark" aria-hidden="true">T</span><div><h1>Triassic Studio</h1><span>Creative tools</span></div></div>
+  <div class="top-actions" id="map-actions">
     <button id="import-pack" class="primary">Import asset pack</button><input type="file" id="pack-file" accept=".json,application/json" hidden>
     <button id="open">Open layout</button><input type="file" id="layout-file" accept=".json,application/json" hidden>
     <button id="save">Save locally</button><button id="restore">Restore local</button>
     <button id="export-json">Export JSON</button><button id="export-png" class="accent">Export PNG</button>
   </div>
 </header>
-<main class="workspace">
+<nav class="studio-tabs" aria-label="Studio tools"><button id="tab-map" type="button" aria-pressed="true" aria-controls="map-view">Map Designer</button><button id="tab-npc" type="button" aria-pressed="false" aria-controls="npc-view">NPC Designer</button></nav>
+<main class="workspace" id="map-view">
 <aside class="sidebar">
   <section class="panel map-panel">
     <h2>Map</h2>
@@ -44,5 +45,52 @@
   <footer class="statusbar"><span id="status" role="status" aria-live="polite">Waiting for asset pack</span><span id="coords">—</span></footer>
 </section>
 </main>
+<main id="npc-view" class="npc-workspace" hidden aria-label="NPC Designer">
+  <header class="npc-heading">
+    <div><h2>NPC Designer</h2><p id="npc-pack-status" class="muted">No NPC pack loaded</p></div>
+    <div class="npc-actions"><button id="npc-import" class="primary">Import NPC pack</button><input type="file" id="npc-pack-file" accept=".json,application/json" hidden></div>
+  </header>
+  <section id="npc-empty" class="npc-empty"><h2>Build your first character</h2><p>Import the private Triassic NPC asset pack to combine original character parts and export an animated sprite sheet.</p><button id="npc-import-start" class="primary">Import NPC pack</button></section>
+  <div id="npc-content" class="npc-grid" hidden>
+    <section class="npc-panel npc-preview-panel">
+      <h2>Character preview</h2>
+      <div class="npc-preview-stage"><canvas id="npc-preview" width="16" height="32" aria-label="Animated character preview"></canvas></div>
+      <div class="npc-direction" aria-label="Facing direction">
+        <button type="button" data-facing="down" aria-pressed="true">Front</button><button type="button" data-facing="left" aria-pressed="false">Left</button><button type="button" data-facing="right" aria-pressed="false">Right</button><button type="button" data-facing="up" aria-pressed="false">Back</button>
+      </div>
+      <label class="npc-check"><input type="checkbox" id="npc-walk" checked> Animate walking</label>
+      <h3>All 12 frames</h3>
+      <div class="npc-sheet"><canvas id="npc-sheet" width="48" height="128" aria-label="Full sprite sheet"></canvas><div class="npc-sheet-labels"><span>Front</span><span>Left</span><span>Right</span><span>Back</span></div></div>
+      <p class="muted">48 × 128 PNG · 16 × 32 per frame · transparent</p>
+      <button id="npc-export-png" class="accent wide">Export spritesheet PNG</button>
+    </section>
+    <section class="npc-panel">
+      <div class="npc-section-heading"><h2>Appearance</h2><button id="npc-random">Randomise</button></div>
+      <div id="npc-appearance" class="npc-fields"></div>
+      <div class="npc-saved">
+        <h3>Local character library</h3>
+        <div class="npc-actions"><button id="npc-new">New NPC</button><button id="npc-save" class="primary">Save locally</button></div>
+        <label for="npc-saved-list">Saved characters</label><select id="npc-saved-list"></select>
+        <div class="npc-actions"><button id="npc-load">Load selected</button><button id="npc-delete">Delete selected</button></div>
+      </div>
+    </section>
+    <section class="npc-panel">
+      <h2>Character details</h2>
+      <div class="npc-fields">
+        <label for="npc-name">Name</label><input id="npc-name" maxlength="80" placeholder="e.g. Professor Arden">
+        <label for="npc-occupation">Occupation</label><input id="npc-occupation" maxlength="100" list="npc-occupations" placeholder="Villager">
+        <datalist id="npc-occupations"><option value="Villager"><option value="Scientist"><option value="Fisherman"><option value="Farmer"><option value="Miner"><option value="Merchant"><option value="Medical staff"><option value="Trainer"><option value="Ranger"><option value="Sailor"></datalist>
+        <button id="npc-occupation-outfit" type="button">Apply occupation outfit</button>
+        <label for="npc-behaviour">Behaviour</label><select id="npc-behaviour"><option value="stationary">Stationary</option><option value="wandering">Wandering</option></select>
+        <label for="npc-personality">Personality</label><textarea id="npc-personality" maxlength="1000" rows="3" placeholder="Friendly, curious, reserved…"></textarea>
+        <label for="npc-backstory">Backstory</label><textarea id="npc-backstory" maxlength="4000" rows="4" placeholder="Where are they from?"></textarea>
+        <label for="npc-dialogue">Dialogue (separate pages with a blank line)</label><textarea id="npc-dialogue" maxlength="50000" rows="5" placeholder="Hello! Welcome to Willowbrook."></textarea>
+      </div>
+      <div class="npc-actions"><button id="npc-open-json">Open NPC JSON</button><input id="npc-json-file" type="file" accept=".json,application/json" hidden><button id="npc-export-json" class="accent">Export NPC JSON</button></div>
+    </section>
+  </div>
+  <footer class="npc-status" id="npc-status" role="status" aria-live="polite">Waiting for NPC asset pack.</footer>
+</main>
 <script type="module" src="/src/main.ts"></script>
+<script type="module" src="/src/npcDesigner.ts"></script>
 </body></html>
