@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="theme-color" content="#172725"><title>Triassic Studio — Map Designer</title></head>
+<body>
+<header class="top">
+  <div class="identity"><span class="mark" aria-hidden="true">T</span><div><h1>Triassic Studio</h1><span>Map Designer</span></div></div>
+  <div class="top-actions">
+    <button id="import-pack" class="primary">Import asset pack</button><input type="file" id="pack-file" accept=".json,application/json" hidden>
+    <button id="open">Open layout</button><input type="file" id="layout-file" accept=".json,application/json" hidden>
+    <button id="save">Save locally</button><button id="restore">Restore local</button>
+    <button id="export-json">Export JSON</button><button id="export-png" class="accent">Export PNG</button>
+  </div>
+</header>
+<main class="workspace">
+<aside class="sidebar">
+  <section class="panel map-panel">
+    <h2>Map</h2>
+    <label for="name">Name</label><input id="name" maxlength="80" value="Untitled map">
+    <div class="sizes"><label>Width <input id="width" type="number" min="8" max="128" step="1" value="32"></label><label>Height <input id="height" type="number" min="8" max="128" step="1" value="24"></label></div>
+    <button id="new-map" class="wide">New blank map</button>
+  </section>
+  <section class="panel palette-panel">
+    <div class="section-title"><h2>Assets</h2><span id="pack-status" class="muted">No pack loaded</span></div>
+    <label class="sr-only" for="search">Find assets</label><input id="search" type="search" placeholder="Find an asset">
+    <div id="palette"><p class="empty-palette">Import your private Willowbrook asset pack to start designing.</p></div>
+  </section>
+</aside>
+<section class="stage" aria-label="Map workspace">
+  <div class="toolbar">
+    <div class="tool-group"><button id="paint" aria-pressed="true">Paint / place</button><button id="erase" aria-pressed="false">Erase</button></div>
+    <div class="tool-group"><button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Shift+Z">Redo</button></div>
+    <div class="tool-group view-tools"><label>Zoom <select id="zoom"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select></label><label class="check"><input type="checkbox" id="grid" checked> Grid</label></div>
+  </div>
+  <div class="canvas-scroll" id="canvas-scroll">
+    <div class="empty-stage" id="empty-stage"><div class="empty-mark" aria-hidden="true">▦</div><h2>Start a map</h2><p>Import the Willowbrook asset pack. The artwork stays in your browser, and you can export your design as an image and a layout file.</p><button id="import-start" class="primary">Import asset pack</button></div>
+    <div id="canvas-wrap" hidden><canvas id="map" aria-label="Map canvas" tabindex="0"></canvas></div>
+  </div>
+  <footer class="statusbar"><span id="status" role="status" aria-live="polite">Waiting for asset pack</span><span id="coords">—</span></footer>
+</section>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body></html>
