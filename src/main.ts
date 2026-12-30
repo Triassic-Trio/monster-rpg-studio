@@ -172,7 +172,7 @@ input('search').oninput=drawPalette;
 $<HTMLSelectElement>('category').onchange=drawPalette;$<HTMLSelectElement>('biome').onchange=drawPalette;
 btn('clear-filters').onclick=()=>{resetPaletteFilters();drawPalette();};
 input('grid').onchange=render;$<HTMLSelectElement>('zoom').onchange=zoom;
-window.addEventListener('keydown',e=>{if(!layout||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();commitUndo(e.shiftKey);}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();commitUndo(true);}else if(e.key.toLowerCase()==='e')setTool('erase');else if(e.key.toLowerCase()==='b')setTool('paint');});
+window.addEventListener('keydown',e=>{if($('map-view').hidden||!layout||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();commitUndo(e.shiftKey);}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();commitUndo(true);}else if(e.key.toLowerCase()==='e')setTool('erase');else if(e.key.toLowerCase()==='b')setTool('paint');});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 updateControls();
 const saved=safeStorageGet(KEY_PACK);if(saved)void withBusy(async()=>loadPack(saved,true));
