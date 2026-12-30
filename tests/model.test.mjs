@@ -80,3 +80,20 @@ test('cumulative packs extend the palette without changing base asset IDs or old
  place(l,next.assets.get('geography:cliff-straight'),3,5);
  assert.deepEqual(parseLayout(JSON.parse(JSON.stringify(l)),next),l);
 });
+
+test('optional metadata overrides category and biome without altering layout or geometry',()=>{
+ const enhanced={...pack,palette:{'architecture:cottage':{category:'Landmarks',biome:'Volcanic'},'terrain:path':{category:'Trails',biome:'General'}}};
+ const next=catalogue(parsePack(enhanced));
+ assert.equal(next.assets.get('architecture:cottage').group,'Landmarks');
+ assert.equal(next.assets.get('architecture:cottage').biome,'Volcanic');
+ assert.equal(next.assets.get('terrain:path').group,'Trails');
+ assert.equal(next.assets.get('terrain:path').connected,'path');
+ assert.equal(next.assets.size,c.assets.size);
+ const l=blank();place(l,c.assets.get('architecture:cottage'),2,4);
+ assert.deepEqual(parseLayout(JSON.parse(JSON.stringify(l)),next),l);
+});
+test('invalid optional metadata and unknown references are rejected',()=>{
+ assert.throws(()=>parsePack({...pack,palette:{'architecture:cottage':{category:'',biome:'General'}}}));
+ assert.throws(()=>parsePack({...pack,palette:{'architecture:cottage':{category:123,biome:'General'}}}));
+ assert.throws(()=>catalogue(parsePack({...pack,palette:{'unknown:asset':{category:'Custom',biome:'General'}}})));
+});

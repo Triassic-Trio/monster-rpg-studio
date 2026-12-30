@@ -1,6 +1,7 @@
 import './style.css';
 import { TILE, type Catalogue, type Layout, parsePack, catalogue, newLayout, parseLayout, place, eraseAt, objectFits, lineCells, inBounds, History, dimensions } from './model';
 import { drawFrame, renderMap } from './render';
+import { filterAssets, paletteCategories, paletteBiomes, thumbnailSize } from './palette';
 
 const $ = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const btn=(id:string)=>$<HTMLButtonElement>(id);
@@ -21,7 +22,7 @@ function safeStorageSet(key:string,value:string){
 function safeStorageGet(key:string){try{return localStorage.getItem(key);}catch{return null;}}
 function updateControls(){
   const ready=!!cat&&!!layout&&!busy;
-  for(const id of ['new-map','save','export-json','export-png','open','paint','erase','zoom','grid','search','name','width','height'])($<HTMLButtonElement|HTMLInputElement|HTMLSelectElement>(id)).disabled=!ready;
+  for(const id of ['new-map','save','export-json','export-png','open','paint','erase','zoom','grid','search','category','biome','clear-filters','name','width','height'])($<HTMLButtonElement|HTMLInputElement|HTMLSelectElement>(id)).disabled=!ready;
   btn('restore').disabled=!ready||!safeStorageGet(KEY_LAYOUT);
   btn('undo').disabled=!ready||!history.canUndo;btn('redo').disabled=!ready||!history.canRedo;
   btn('import-pack').disabled=busy;btn('import-start').disabled=busy;
@@ -55,21 +56,34 @@ function renderTo(context:CanvasRenderingContext2D,l:Layout,c:Catalogue,editor:b
   }
 }
 function render(){if(layout&&cat)renderTo(ctx,layout,cat,true);}
+function resetPaletteFilters(){
+  if(!cat)return;
+  input('search').value='';
+  const populate=(id:string,all:string,values:string[])=>{
+    const select=$<HTMLSelectElement>(id);
+    select.replaceChildren(new Option(all,''),...values.map(value=>new Option(value,value)));
+    select.value='';
+  };
+  populate('category','All categories',paletteCategories(cat.assets.values()));
+  populate('biome','All biomes',paletteBiomes(cat.assets.values()));
+}
 function drawPalette(){
   const root=$('palette');root.replaceChildren();if(!cat)return;
-  const q=input('search').value.trim().toLowerCase();
-  for(const group of ['Terrain','Buildings & props','Vegetation','Geography','Details']){
-    const items=[...cat.assets.values()].filter(a=>a.group===group&&a.label.toLowerCase().includes(q));
+  const filtered=filterAssets(cat.assets.values(),{query:input('search').value,category:$<HTMLSelectElement>('category').value,biome:$<HTMLSelectElement>('biome').value});
+  $('asset-count').textContent=filtered.length+' / '+cat.assets.size+' assets';
+  const picked=cat.assets.get(active);
+  $('selected-asset').textContent=tool==='erase'?'Tool: Erase':picked?'Selected: '+picked.label+(filtered.some(a=>a.key===active)?'':' (outside filters)'):'';
+  for(const group of paletteCategories(filtered)){
+    const items=filtered.filter(a=>a.group===group);
     if(!items.length)continue;
     const title=document.createElement('h3');title.textContent=group;root.append(title);
     const box=document.createElement('div');box.className='assets';root.append(box);
     for(const a of items){
       const b=document.createElement('button');b.className='asset'+(active===a.key&&tool==='paint'?' selected':'');
-      b.type='button';b.dataset.key=a.key;b.title=a.label;b.setAttribute('aria-pressed',String(active===a.key&&tool==='paint'));
+      b.type='button';b.dataset.key=a.key;b.title=a.label+' · '+a.biome+' · '+a.group;b.setAttribute('aria-pressed',String(active===a.key&&tool==='paint'));
       const thumb=document.createElement('canvas');thumb.width=96;thumb.height=64;
       const c=thumb.getContext('2d')!;c.imageSmoothingEnabled=false;c.fillStyle='#243c32';c.fillRect(0,0,96,64);
-      const scale=Math.min(3,Math.floor(96/a.frame.width),Math.floor(64/a.frame.height));
-      const w=a.frame.width*scale,h=a.frame.height*scale;drawFrame(c,images,a.frame,Math.floor((96-w)/2),Math.floor((64-h)/2),w,h);
+      const {w,h}=thumbnailSize(a.frame.width,a.frame.height);drawFrame(c,images,a.frame,Math.floor((96-w)/2),Math.floor((64-h)/2),w,h);
       const text=document.createElement('span');text.textContent=a.label;b.append(thumb,text);
       b.addEventListener('click',()=>{active=a.key;tool='paint';drawPalette();updateControls();render();status(a.label+' selected');});box.append(b);
     }
@@ -94,7 +108,7 @@ async function loadPack(raw:string,restore=false){
   }
   active=next.assets.has(active)?active:'terrain:grass-0';hover=undefined;
   const persisted=safeStorageSet(KEY_PACK,raw);$('pack-status').textContent=pack.name;
-  syncFields();drawPalette();render();status(persisted?'Private pack ready — select an asset to begin.':'Pack ready for this session; browser storage is unavailable.');
+  resetPaletteFilters();syncFields();drawPalette();render();status(persisted?'Private pack ready — select an asset to begin.':'Pack ready for this session; browser storage is unavailable.');
 }
 async function fileText(file:File){if(file.size>8_000_000)throw new Error('File exceeds 8 MB.');return file.text();}
 async function withBusy(work:()=>Promise<void>){busy=true;updateControls();try{await work();}catch(e){error(e);}finally{busy=false;updateControls();}}
@@ -154,7 +168,10 @@ btn('export-png').onclick=()=>{
 };
 btn('paint').onclick=()=>setTool('paint');btn('erase').onclick=()=>setTool('erase');
 btn('undo').onclick=()=>commitUndo();btn('redo').onclick=()=>commitUndo(true);
-input('search').oninput=drawPalette;input('grid').onchange=render;$<HTMLSelectElement>('zoom').onchange=zoom;
+input('search').oninput=drawPalette;
+$<HTMLSelectElement>('category').onchange=drawPalette;$<HTMLSelectElement>('biome').onchange=drawPalette;
+btn('clear-filters').onclick=()=>{resetPaletteFilters();drawPalette();};
+input('grid').onchange=render;$<HTMLSelectElement>('zoom').onchange=zoom;
 window.addEventListener('keydown',e=>{if(!layout||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();commitUndo(e.shiftKey);}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();commitUndo(true);}else if(e.key.toLowerCase()==='e')setTool('erase');else if(e.key.toLowerCase()==='b')setTool('paint');});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 updateControls();
