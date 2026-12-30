@@ -12,6 +12,7 @@ def main():
     map_file = root / "willowbrook.json"
     data = json.loads(map_file.read_text(encoding="utf-8"))
     names = ["Terrain", "Water", "Vegetation", "Architecture", "Environment"]
+    names += [t["name"] for t in data["tilesets"] if t["name"] not in names and t["name"] != "Village"]
     sheets = []
     for name in names:
         ts = next((t for t in data["tilesets"] if t.get("name") == name), None)

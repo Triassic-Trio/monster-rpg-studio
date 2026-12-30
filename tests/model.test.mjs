@@ -66,3 +66,17 @@ test('drag interpolation covers contiguous cells and undo/redo restores each str
  h.commit(before);const previous=h.undo(l);assert.deepEqual(previous,before);
  assert.deepEqual(h.redo(previous),l);
 });
+
+test('cumulative packs extend the palette without changing base asset IDs or old pack acceptance',()=>{
+ const extended={...pack,id:'extended',sheets:[...pack.sheets,
+ sheet('Geography',32,32,2,2,[tile(0,{asset:'cliff-straight',artWidth:16,artHeight:16,groundCover:true})]),
+ sheet('RouteTerrain',16,16,2,2,[tile(0,{asset:'gravel',studioKind:'ground'})])]};
+ const next=catalogue(parsePack(extended));
+ for(const key of c.assets.keys())assert.ok(next.assets.has(key));
+ assert.equal(next.assets.get('geography:cliff-straight').group,'Geography');
+ assert.equal(next.assets.get('routeterrain:gravel').kind,'ground');
+ const l=newLayout(next.pack.id,'Route',12,12);
+ place(l,next.assets.get('routeterrain:gravel'),3,4);
+ place(l,next.assets.get('geography:cliff-straight'),3,5);
+ assert.deepEqual(parseLayout(JSON.parse(JSON.stringify(l)),next),l);
+});
