@@ -21,7 +21,13 @@
   </section>
   <section class="panel palette-panel">
     <div class="section-title"><h2>Assets</h2><span id="pack-status" class="muted">No pack loaded</span></div>
-    <label class="sr-only" for="search">Find assets</label><input id="search" type="search" placeholder="Find an asset">
+    <label class="sr-only" for="search">Find assets</label><input id="search" type="search" placeholder="Find an asset" autocomplete="off">
+    <div class="palette-filters">
+      <label for="category">Category</label><select id="category"><option value="">All categories</option></select>
+      <label for="biome">Biome</label><select id="biome"><option value="">All biomes</option></select>
+      <button id="clear-filters" type="button">Clear filters</button>
+    </div>
+    <div class="palette-summary"><span id="asset-count" role="status" aria-live="polite"></span><span id="selected-asset"></span></div>
     <div id="palette"><p class="empty-palette">Import your private Willowbrook asset pack to start designing.</p></div>
   </section>
 </aside>

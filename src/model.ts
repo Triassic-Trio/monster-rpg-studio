@@ -1,10 +1,11 @@
+import { inferPalette, type PaletteMetadata } from './palette.ts';
 export const TILE = 16;
 export const MIN_SIZE = 8, MAX_SIZE = 128;
 export type TileDef = {id:number; properties:{name:string;value:unknown}[]; animation?:{tileid:number;duration:number}[]};
 export type Sheet = {name:string; tilewidth:number;tileheight:number;columns:number;tilecount:number;imagewidth:number;imageheight:number;tiles:TileDef[];imageData:string};
-export type Pack = {format:'triassic-asset-pack-v1';id:string;name:string;sheets:Sheet[]};
+export type Pack = {format:'triassic-asset-pack-v1';id:string;name:string;sheets:Sheet[];palette?:Record<string,PaletteMetadata>};
 export type Frame = {sheet:Sheet;id:number;width:number;height:number};
-export type Asset = {key:string;label:string;group:string;kind:'ground'|'object';frame:Frame;connected?:'path'|'water';style?:string;groundCover?:boolean};
+export type Asset = {key:string;label:string;group:string;biome:string;kind:'ground'|'object';frame:Frame;connected?:'path'|'water';style?:string;groundCover?:boolean};
 export type Catalogue = {pack:Pack;assets:Map<string,Asset>;paths:Map<number,Frame>;water:Map<string,Frame>};
 export type Placed = {asset:string;x:number;y:number};
 export type Layout = {format:'triassic-layout-v1';packId:string;name:string;width:number;height:number;tileSize:16;anchor:'bottom-left-cell';ground:string[];objects:Placed[]};
@@ -31,6 +32,13 @@ export function parsePack(value:unknown):Pack {
       ids.add(t.id);
     }
   }
+  if(p.palette!==undefined){
+    const validLabel=(s:unknown):s is string=>typeof s==='string'&&s.length>0&&s.length<=64&&s===s.trim()&&!/[\x00-\x1f\x7f]/.test(s);
+    if(!obj(p.palette)||Object.keys(p.palette).length>100000)fail('Invalid palette metadata.');
+    for(const [key,meta] of Object.entries(p.palette)){
+      if(!key||!obj(meta)||!validLabel(meta.category)||!validLabel(meta.biome))fail('Invalid palette metadata: '+key);
+    }
+  }
   return p;
 }
 export function frame(sheet:Sheet,id:number,width=sheet.tilewidth,height=sheet.tileheight):Frame {
@@ -40,7 +48,11 @@ export function frame(sheet:Sheet,id:number,width=sheet.tilewidth,height=sheet.t
 export function frameRect(f:Frame){return {sx:(f.id%f.sheet.columns)*f.sheet.tilewidth,sy:Math.floor(f.id/f.sheet.columns)*f.sheet.tileheight+f.sheet.tileheight-f.height,sw:f.width,sh:f.height};}
 export function catalogue(pack:Pack):Catalogue {
   const assets=new Map<string,Asset>(),paths=new Map<number,Frame>(),water=new Map<string,Frame>();
-  const add=(a:Asset)=>{if(assets.has(a.key))fail('Duplicate asset: '+a.key);assets.set(a.key,a);};
+  const add=(a:Omit<Asset,'biome'>)=>{
+    if(assets.has(a.key))fail('Duplicate asset: '+a.key);
+    const meta=pack.palette&&Object.hasOwn(pack.palette,a.key)?pack.palette[a.key]:inferPalette(a);
+    assets.set(a.key,{...a,group:meta.category,biome:meta.biome});
+  };
   for(const s of pack.sheets){
     for(const t of s.tiles){
       if(s.name==='Terrain'){
@@ -71,6 +83,7 @@ export function catalogue(pack:Pack):Catalogue {
   if(!assets.has('terrain:grass-0'))fail('Missing base grass.');
   add({key:'terrain:path',label:'Sand path',group:'Terrain',kind:'ground',connected:'path',frame:paths.get(255)!});
   for(const style of ['grass','rock'])add({key:'water:'+style,label:style==='grass'?'Water · grassy bank':'Water · rocky bank',group:'Terrain',kind:'ground',connected:'water',style,frame:water.get(style+':255')!});
+  for(const key of Object.keys(pack.palette??{}))if(!assets.has(key))fail('Palette references unknown asset: '+key);
   return {pack,assets,paths,water};
 }
 export function normalizeMask(m:number){for(const [a,b,d] of [[1,2,16],[2,4,32],[4,8,64],[8,1,128]])if(!(m&a)||!(m&b))m&=~d;return m;}

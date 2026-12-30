@@ -56,3 +56,15 @@ button.asset{display:flex;flex-direction:column;align-items:center;justify-conte
 .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media(max-width:1000px){.top{flex-wrap:wrap;gap:10px;padding:12px}.top-actions{justify-content:flex-start}.workspace{height:calc(100dvh - 132px)}}
 @media(max-width:650px){.workspace{grid-template-columns:1fr;height:auto}.sidebar{max-height:350px;display:grid;grid-template-columns:155px 1fr;overflow:auto;border-bottom:1px solid var(--line)}.panel{padding:12px}.map-panel{border-right:1px solid var(--line)}.stage{height:65dvh;min-height:360px}.toolbar{padding:8px;gap:7px}.toolbar button,.top-actions button{font-size:12px;padding:7px 8px}.view-tools{margin-left:0}.canvas-scroll{padding:12px}.statusbar{padding:7px 8px}.assets{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}}
+
+/* Metadata-driven palette controls; the game canvas is unchanged. */
+.palette-panel{min-width:0}
+.palette-filters{display:grid;grid-template-columns:1fr;gap:5px;margin-top:10px}
+.palette-filters label{margin-top:3px}
+.palette-filters select{width:100%}
+.palette-filters button{margin-top:4px;font-size:12px;padding:7px 9px}
+.palette-summary{display:flex;flex-direction:column;gap:4px;margin:10px 0 4px;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+#selected-asset{color:#d9e5c7}
+.palette-panel .section-title{align-items:flex-start}
+#pack-status{text-align:right;overflow-wrap:anywhere;min-width:0}
+@media(max-width:650px){.palette-filters select,.palette-filters button{font-size:12px;padding:6px}.palette-summary{font-size:10px}}
